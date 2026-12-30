@@ -14,10 +14,34 @@ from src.store_index import PROJECT_ROOT, get_index_name, load_vector_store
 
 
 MAX_QUESTION_LENGTH = 1000
+MAX_HISTORY_MESSAGES = 20
+MAX_HISTORY_MESSAGE_LENGTH = 4000
 
 
 class QuestionAnswerChain(Protocol):
-    def stream(self, input: dict[str, str]) -> Iterator[dict[str, Any]]: ...
+    def stream(self, input: dict[str, Any]) -> Iterator[dict[str, Any]]: ...
+
+
+def parse_conversation_history(value: Any) -> tuple[list[tuple[str, str]] | None, str | None]:
+    if value is None:
+        value = []
+    if not isinstance(value, list):
+        return None, "Conversation history must be a list."
+    if len(value) > MAX_HISTORY_MESSAGES:
+        return None, "Too much conversation history. Start a new conversation."
+
+    history = []
+    for message in value:
+        if not isinstance(message, dict):
+            return None, "Each conversation history entry must include a role and message."
+        role = message.get("role")
+        content = message.get("content")
+        if role not in {"user", "assistant"} or not isinstance(content, str) or not content.strip():
+            return None, "Conversation history contains an invalid entry."
+        if len(content) > MAX_HISTORY_MESSAGE_LENGTH:
+            return None, "A conversation history message is too long."
+        history.append(("human" if role == "user" else "ai", content))
+    return history, None
 
 
 def build_rag_chain() -> QuestionAnswerChain:
@@ -60,6 +84,11 @@ def create_app(rag_chain: QuestionAnswerChain | None = None) -> Flask:
                 error=f"Please keep questions under {MAX_QUESTION_LENGTH} characters."
             ), 400
 
+        history_value = payload.get("history") if isinstance(payload, dict) else None
+        history, history_error = parse_conversation_history(history_value)
+        if history_error:
+            return jsonify(error=history_error), 400
+
         chain = app.config["RAG_CHAIN"]
         if chain is None:
             chain = build_rag_chain()
@@ -67,7 +96,7 @@ def create_app(rag_chain: QuestionAnswerChain | None = None) -> Flask:
 
         def stream_answer():
             received_answer = False
-            for chunk in chain.stream({"input": question}):
+            for chunk in chain.stream({"input": question, "chat_history": history}):
                 token = chunk.get("answer")
                 if isinstance(token, str) and token:
                     received_answer = True

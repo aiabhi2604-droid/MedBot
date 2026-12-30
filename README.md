@@ -39,6 +39,10 @@ python app.py
 Open [http://127.0.0.1:5055](http://127.0.0.1:5055). The app queries the
 existing Pinecone index; it does not re-index the PDFs on startup.
 
+MedBot includes recent turns from the current browser tab when answering
+follow-up questions. Conversation history is kept in page memory only; it is
+not saved on the server and is cleared when the page is refreshed or closed.
+
 ## Notebook
 
 `research/trials.ipynb` is kept as a lightweight exploration notebook. The

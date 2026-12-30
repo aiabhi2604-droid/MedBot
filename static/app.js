@@ -2,6 +2,8 @@ const form = document.querySelector("#chat-form");
 const questionInput = document.querySelector("#question");
 const sendButton = document.querySelector("#send-button");
 const messages = document.querySelector("#messages");
+const conversationHistory = [];
+const MAX_HISTORY_MESSAGES = 20;
 
 function addMessage(text, role, pending = false) {
   const article = document.createElement("article");
@@ -93,7 +95,7 @@ form.addEventListener("submit", async (event) => {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, history: conversationHistory }),
     });
     if (!response.ok) {
       const result = await response.json().catch(() => ({}));
@@ -102,7 +104,15 @@ form.addEventListener("submit", async (event) => {
 
     pendingMessage.remove();
     const answerMessage = addMessage("", "assistant");
-    await readAnswerStream(response, answerMessage.querySelector("p"));
+    const answer = answerMessage.querySelector("p");
+    await readAnswerStream(response, answer);
+    conversationHistory.push(
+      { role: "user", content: question },
+      { role: "assistant", content: answer.textContent },
+    );
+    if (conversationHistory.length > MAX_HISTORY_MESSAGES) {
+      conversationHistory.splice(0, conversationHistory.length - MAX_HISTORY_MESSAGES);
+    }
   } catch (error) {
     pendingMessage.remove();
     addMessage(error.message || "Something went wrong. Please try again.", "assistant");
