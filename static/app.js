@@ -29,6 +29,52 @@ function addMessage(text, role, pending = false) {
   return article;
 }
 
+async function readAnswerStream(response, output) {
+  if (!response.body) {
+    throw new Error("Streaming is unavailable in this browser.");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let receivedDone = false;
+
+  while (!receivedDone) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
+    const frames = buffer.split(/\r?\n\r?\n/);
+    buffer = frames.pop() || "";
+
+    for (const frame of frames) {
+      const data = frame
+        .split(/\r?\n/)
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart())
+        .join("\n");
+      if (!data) {
+        continue;
+      }
+
+      const event = JSON.parse(data);
+      if (event.error) {
+        throw new Error(event.error);
+      }
+      if (typeof event.token === "string") {
+        output.textContent += event.token;
+        messages.scrollTop = messages.scrollHeight;
+      }
+      if (event.done === true) {
+        receivedDone = true;
+        break;
+      }
+    }
+
+    if (done && !receivedDone) {
+      throw new Error("The answer stream ended unexpectedly. Check the Flask server logs.");
+    }
+  }
+}
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const question = questionInput.value.trim();
@@ -49,13 +95,14 @@ form.addEventListener("submit", async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
     });
-    const result = await response.json().catch(() => ({}));
     if (!response.ok) {
+      const result = await response.json().catch(() => ({}));
       throw new Error(result.error || "The request failed. Check the Flask server logs.");
     }
 
     pendingMessage.remove();
-    addMessage(result.answer, "assistant");
+    const answerMessage = addMessage("", "assistant");
+    await readAnswerStream(response, answerMessage.querySelector("p"));
   } catch (error) {
     pendingMessage.remove();
     addMessage(error.message || "Something went wrong. Please try again.", "assistant");

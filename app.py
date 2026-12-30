@@ -1,8 +1,10 @@
+import json
 import os
+from collections.abc import Iterator
 from typing import Any, Protocol
 
 from dotenv import load_dotenv
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, Response, jsonify, render_template, request, stream_with_context
 from langchain_classic.chains import create_retrieval_chain
 from langchain_classic.chains.combine_documents import create_stuff_documents_chain
 from langchain_openai import ChatOpenAI
@@ -15,7 +17,7 @@ MAX_QUESTION_LENGTH = 1000
 
 
 class QuestionAnswerChain(Protocol):
-    def invoke(self, input: dict[str, str]) -> dict[str, Any]: ...
+    def stream(self, input: dict[str, str]) -> Iterator[dict[str, Any]]: ...
 
 
 def build_rag_chain() -> QuestionAnswerChain:
@@ -63,11 +65,29 @@ def create_app(rag_chain: QuestionAnswerChain | None = None) -> Flask:
             chain = build_rag_chain()
             app.config["RAG_CHAIN"] = chain
 
-        result = chain.invoke({"input": question})
-        answer = result.get("answer")
-        if not isinstance(answer, str) or not answer.strip():
-            raise RuntimeError("The retrieval chain returned no answer.")
-        return jsonify(answer=answer)
+        def stream_answer():
+            received_answer = False
+            for chunk in chain.stream({"input": question}):
+                token = chunk.get("answer")
+                if isinstance(token, str) and token:
+                    received_answer = True
+                    yield f"data: {json.dumps({'token': token}, ensure_ascii=False)}\n\n"
+
+            if not received_answer:
+                error = {"error": "The retrieval chain returned no answer."}
+                yield f"data: {json.dumps(error)}\n\n"
+                return
+
+            yield 'data: {"done": true}\n\n'
+
+        return Response(
+            stream_with_context(stream_answer()),
+            mimetype="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     return app
 

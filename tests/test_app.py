@@ -7,9 +7,10 @@ class FakeRagChain:
     def __init__(self) -> None:
         self.last_input: dict[str, str] | None = None
 
-    def invoke(self, input: dict[str, str]) -> dict[str, str]:
+    def stream(self, input: dict[str, str]):
         self.last_input = input
-        return {"answer": "Acromegaly is caused by excess growth hormone."}
+        yield {"answer": "Acromegaly is caused by "}
+        yield {"answer": "excess growth hormone."}
 
 
 class FlaskAppTests(unittest.TestCase):
@@ -25,17 +26,19 @@ class FlaskAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"MedBot", response.data)
 
-    def test_chat_sends_question_to_rag_chain(self) -> None:
+    def test_chat_streams_answer_chunks_from_rag_chain(self) -> None:
         response = self.client.post(
             "/api/chat",
             json={"question": "  What is acromegaly?  "},
+            buffered=False,
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.get_json(),
-            {"answer": "Acromegaly is caused by excess growth hormone."},
-        )
+        self.assertTrue(response.content_type.startswith("text/event-stream"))
+        body = b"".join(response.response).decode("utf-8")
+        self.assertIn('data: {"token": "Acromegaly is caused by "}\n\n', body)
+        self.assertIn('data: {"token": "excess growth hormone."}\n\n', body)
+        self.assertIn('data: {"done": true}\n\n', body)
         self.assertEqual(
             self.rag_chain.last_input,
             {"input": "What is acromegaly?"},
