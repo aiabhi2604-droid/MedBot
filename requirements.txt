@@ -1,11 +1,13 @@
-sentence-transformers==2.2.2
+langchain-huggingface[full]
 langchain
+langchain-classic
 flask
 pypdf
 python-dotenv
-pinecone[grpc]
-langchain-pinecone
+pinecone[grpc]>=6,<9
+langchain-pinecone>=0.3.0
 langchain_community
 langchain_openai
 langchain_experimental
+langchain-text-splitters
 -e .

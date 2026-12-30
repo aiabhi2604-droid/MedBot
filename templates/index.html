@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8fc">
+    <title>MedBot | Medical reference assistant</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="MedBot home">
+          <span class="brand-mark" aria-hidden="true">
+            <img src="{{ url_for('static', filename='physician-avatar.svg') }}" alt="">
+          </span>
+          <span>
+            <strong>MedBot</strong>
+            <small>Medical reference assistant</small>
+          </span>
+        </a>
+        <span class="status"><span class="status-dot"></span> Ready to help</span>
+      </header>
+
+      <section class="workspace" aria-label="Medical reference chat">
+        <div class="intro">
+          <p class="eyebrow">YOUR REFERENCE, MADE SEARCHABLE</p>
+          <h1>What would you like to know?</h1>
+          <p class="intro-copy">
+            Ask a question about the medical reference material in this project.
+          </p>
+        </div>
+
+        <div id="messages" class="messages" aria-live="polite" aria-label="Conversation">
+          <article class="message assistant-message">
+            <span class="avatar" aria-hidden="true">
+              <img src="{{ url_for('static', filename='physician-avatar.svg') }}" alt="">
+            </span>
+            <div class="bubble">
+              <p>Hi! I can help find information in the indexed reference material. What are you curious about?</p>
+            </div>
+          </article>
+        </div>
+
+        <form id="chat-form" class="composer">
+          <label class="sr-only" for="question">Your question</label>
+          <textarea
+            id="question"
+            name="question"
+            rows="1"
+            maxlength="1000"
+            placeholder="Ask a medical reference question..."
+            required
+          ></textarea>
+          <button id="send-button" type="submit" aria-label="Send question">
+            <span>Send</span>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M3 10h13M10 4l6 6-6 6"></path>
+            </svg>
+          </button>
+        </form>
+        <p class="composer-hint">Press Enter to send · Shift + Enter for a new line</p>
+      </section>
+
+      <footer class="disclaimer">
+        <span aria-hidden="true">ⓘ</span>
+        MedBot can make mistakes. This is educational reference information, not medical advice.
+      </footer>
+    </main>
+  </body>
+</html>

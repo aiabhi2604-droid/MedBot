@@ -9,6 +9,7 @@ list_of_files = [
     "src/__init__.py",
     "src/helper.py",
     "src/prompt.py",
+    "src/store_index.py",
     ".env",
     "setup.py",
     "app.py",
