@@ -31,7 +31,7 @@ textarea {
   max-width: 1120px;
   flex-direction: column;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 32px 88px;
 }
 
 .topbar {
@@ -53,41 +53,6 @@ textarea {
   border: 1px solid #dfe7ef;
   background: #fff;
   color: #345169;
-}
-
-.tabs {
-  display: flex;
-  width: min(100%, 790px);
-  align-self: center;
-  gap: 6px;
-  margin-top: 18px;
-  padding: 5px;
-  border: 1px solid #e4eaf2;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.68);
-}
-
-.tab-button {
-  height: 38px;
-  flex: 1;
-  justify-content: center;
-  background: transparent;
-  color: #718096;
-  box-shadow: none;
-}
-
-.tab-button.active {
-  background: #e8f4f2;
-  color: #157b77;
-  box-shadow: inset 0 0 0 1px #cde5e1;
-}
-
-.tab-panel.active {
-  display: flex;
-}
-
-.tab-panel[hidden] {
-  display: none;
 }
 
 .scribe-intro {
@@ -272,7 +237,7 @@ textarea {
   flex: 1;
   flex-direction: column;
   align-self: center;
-  padding: 70px 0 24px;
+  padding: 56px 0 24px;
 }
 
 .intro {
@@ -429,11 +394,93 @@ button svg {
   stroke-width: 1.7;
 }
 
-.composer-hint {
-  margin: 9px 5px 0;
-  color: #98a4b2;
+.chat-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  width: 56px;
+  height: 56px;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 10px 28px rgba(21, 123, 119, 0.35);
+}
+
+button.chat-launcher svg {
+  width: 24px;
+  height: 24px;
+}
+
+.chat-widget {
+  position: fixed;
+  right: 24px;
+  bottom: 92px;
+  z-index: 20;
+  display: flex;
+  width: min(380px, calc(100vw - 48px));
+  height: min(560px, calc(100vh - 116px));
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #dfe7ef;
+  border-radius: 18px;
+  background: #f8fafc;
+  box-shadow: 0 20px 60px rgba(36, 57, 82, 0.2);
+}
+
+.chat-widget[hidden] {
+  display: none;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid #e4eaf2;
+}
+
+.chat-header h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.chat-close {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.chat-close:hover:not(:disabled) {
+  background: rgba(21, 123, 119, 0.14);
+}
+
+.chat-widget .messages {
+  min-height: 0;
+  padding: 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.chat-widget .composer {
+  margin: 0 12px;
+  padding: 8px 8px 8px 12px;
+}
+
+.chat-widget textarea {
+  background: transparent;
+}
+
+.chat-note {
+  margin: 8px 12px 10px;
+  color: #718096;
   font-size: 11px;
-  text-align: right;
+  text-align: center;
 }
 
 .disclaimer {
@@ -477,7 +524,7 @@ button svg {
 
 @media (max-width: 600px) {
   .app-shell {
-    padding: 0 16px;
+    padding: 0 16px 88px;
   }
 
   .topbar {
@@ -488,9 +535,17 @@ button svg {
     padding-top: 46px;
   }
 
-  .messages {
-    min-height: 250px;
-    padding: 16px;
+  .chat-widget {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .chat-widget:not([hidden]) ~ .chat-launcher {
+    display: none;
   }
 
   .status {
@@ -529,21 +584,6 @@ button svg {
 :root[data-theme="dark"] .topbar,
 :root[data-theme="dark"] .disclaimer {
   border-color: #263448;
-}
-
-:root[data-theme="dark"] .tabs {
-  border-color: #29384c;
-  background: rgba(20, 30, 45, 0.78);
-}
-
-:root[data-theme="dark"] .tab-button {
-  color: #a0aec0;
-}
-
-:root[data-theme="dark"] .tab-button.active {
-  background: #173b3b;
-  color: #8de0ce;
-  box-shadow: inset 0 0 0 1px #285b56;
 }
 
 :root[data-theme="dark"] .scribe-form,
@@ -608,10 +648,14 @@ button svg {
   color: #79d5c1;
 }
 
-:root[data-theme="dark"] .messages {
+:root[data-theme="dark"] .chat-widget {
   border-color: #29384c;
-  background: rgba(20, 30, 45, 0.78);
-  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.16);
+  background: #141e2d;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme="dark"] .chat-header {
+  border-color: #29384c;
 }
 
 :root[data-theme="dark"] .bubble {
@@ -649,7 +693,7 @@ button svg {
   color: #8191a6;
 }
 
-:root[data-theme="dark"] .composer-hint,
+:root[data-theme="dark"] .chat-note,
 :root[data-theme="dark"] .disclaimer {
   color: #8797ab;
 }

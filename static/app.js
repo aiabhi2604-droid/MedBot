@@ -142,7 +142,7 @@ form.addEventListener("submit", async (event) => {
     addMessage(error.message || "Something went wrong. Please try again.", "assistant");
   } finally {
     sendButton.disabled = false;
-    questionInput.focus();
+    if (!chatWidget.hidden) questionInput.focus();
   }
 });
 
@@ -158,21 +158,26 @@ questionInput.addEventListener("keydown", (event) => {
   }
 });
 
-const tabButtons = document.querySelectorAll(".tab-button");
-const tabPanels = document.querySelectorAll(".tab-panel");
+const chatWidget = document.querySelector("#chat-widget");
+const chatLauncher = document.querySelector("#chat-launcher");
+const chatCloseButton = document.querySelector("#chat-close");
 
-tabButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    tabButtons.forEach((item) => {
-      item.classList.toggle("active", item === button);
-      item.setAttribute("aria-selected", item === button ? "true" : "false");
-    });
-    tabPanels.forEach((panel) => {
-      const active = panel.id === `${button.dataset.tab}-panel`;
-      panel.classList.toggle("active", active);
-      panel.hidden = !active;
-    });
-  });
+function setChatOpen(open) {
+  chatWidget.hidden = !open;
+  chatLauncher.setAttribute("aria-expanded", String(open));
+  chatLauncher.setAttribute("aria-label", `${open ? "Close" : "Open"} reference chat`);
+  if (open) {
+    messages.scrollTop = messages.scrollHeight;
+    questionInput.focus();
+  } else {
+    chatLauncher.focus();
+  }
+}
+
+chatLauncher.addEventListener("click", () => setChatOpen(chatWidget.hidden));
+chatCloseButton.addEventListener("click", () => setChatOpen(false));
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !chatWidget.hidden) setChatOpen(false);
 });
 
 const scribeForm = document.querySelector("#scribe-form");

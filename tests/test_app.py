@@ -48,8 +48,10 @@ class FlaskAppTests(unittest.TestCase):
         self.assertIn(b"MedScriber", response.data)
         self.assertIn(b'data-theme="dark"', response.data)
         self.assertIn(b'id="theme-toggle"', response.data)
-        self.assertIn(b'data-tab="scribe" aria-selected="true"', response.data)
-        self.assertIn(b'id="scribe-panel" class="workspace tab-panel active"', response.data)
+        self.assertIn(b'id="scribe-panel"', response.data)
+        self.assertIn(b'id="chat-launcher"', response.data)
+        self.assertIn(b'id="chat-widget"', response.data)
+        self.assertNotIn(b"data-tab", response.data)
 
     def test_chat_streams_answer_chunks_from_rag_chain(self) -> None:
         response = self.client.post(

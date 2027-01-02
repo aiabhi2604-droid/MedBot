@@ -137,12 +137,16 @@ Render web service with:
 - **Start command:** `gunicorn --bind 0.0.0.0:$PORT --timeout 180 app:app`
 
 Set `OPENAI_API_KEY` and any model settings in Render's environment settings.
-Add Pinecone credentials and index settings if you also want Reference chat.
+Add Pinecone credentials and index settings if you also want the reference chat.
 Do not commit `.env` or put API keys in the build or start command.
 
-## Scribing tab
+## Scribing and reference chat
 
-The app also includes a **Scribing** tab. It accepts either:
+The main page is for scribing. The reference chat opens from the round button in
+the bottom-right corner, so you can look something up while reviewing a note.
+Close it with its close button or `Esc`.
+
+Scribing accepts either:
 
 - a recorded audio file, or
 - a live recording made through the browser microphone
@@ -160,7 +164,7 @@ Review every generated note for accuracy before use. Do not upload protected
 health information to an unapproved environment or leave sensitive recordings
 on a shared device.
 
-Three synthetic WAV recordings for testing the Scribing tab are in
+Three synthetic WAV recordings for testing scribing are in
 `Data/scrib_audio/`. They contain fictional scenarios and no real patient
 information.
 
