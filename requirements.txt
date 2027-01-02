@@ -8,6 +8,7 @@ pinecone[grpc]>=6,<9
 langchain-pinecone>=0.3.0
 langchain_community
 langchain_openai
+openai>=1.100,<2
 langchain_experimental
 langchain-text-splitters
 -e .

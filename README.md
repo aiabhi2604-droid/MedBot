@@ -128,6 +128,30 @@ you use the app; press `Ctrl+C` there to stop the server. The default port is
 PORT=5056 python app.py
 ```
 
+## Scribing tab
+
+The app also includes a **Scribing** tab. It accepts either:
+
+- a recorded audio file, or
+- a live recording made through the browser microphone
+
+Paste the desired note template into the template field, then select
+**Generate scribe note**. The app transcribes the audio with OpenAI and asks the
+configured chat model to format the transcript according to the template.
+
+Set `OPENAI_TRANSCRIPTION_MODEL=whisper-1` in `.env` if you want to explicitly
+configure the transcription model. Audio uploads are limited to 25 MB. Recording
+and transcription require `OPENAI_API_KEY`; browser microphone recording requires
+HTTPS or localhost and microphone permission.
+
+Review every generated note for accuracy before use. Do not upload protected
+health information to an unapproved environment or leave sensitive recordings
+on a shared device.
+
+Three synthetic WAV recordings for testing the Scribing tab are in
+`Data/scrib_audio/`. They contain fictional scenarios and no real patient
+information.
+
 The app loads the existing Pinecone index when the first question is asked. It
 does not create or populate the index on startup. If the index is missing,
 index the PDFs first. Chat answers stream into the page as they are generated.

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f8fc">
+    <meta name="theme-color" content="#0c1220">
     <title>MedScriber | Medical reference assistant</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
     <script src="{{ url_for('static', filename='app.js') }}" defer></script>
@@ -20,10 +20,20 @@
             <small>Medical reference assistant</small>
           </span>
         </a>
-        <span class="status"><span class="status-dot"></span> Ready to help</span>
+        <div class="topbar-actions">
+          <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="true">
+            Light mode
+          </button>
+          <span class="status"><span class="status-dot"></span> Ready to help</span>
+        </div>
       </header>
 
-      <section class="workspace" aria-label="Medical reference chat">
+      <nav class="tabs" aria-label="Application modes">
+        <button class="tab-button" type="button" data-tab="chat" aria-selected="false">Reference chat</button>
+        <button class="tab-button active" type="button" data-tab="scribe" aria-selected="true">Scribing</button>
+      </nav>
+
+      <section id="chat-panel" class="workspace tab-panel" aria-label="Medical reference chat" hidden>
         <div class="intro">
           <p class="eyebrow">YOUR REFERENCE, MADE SEARCHABLE</p>
           <h1>What would you like to know?</h1>
@@ -61,6 +71,54 @@
           </button>
         </form>
         <p class="composer-hint">Press Enter to send · Shift + Enter for a new line</p>
+      </section>
+
+      <section id="scribe-panel" class="workspace tab-panel active" aria-label="Medical scribing">
+        <div class="intro scribe-intro">
+          <p class="eyebrow">TURN A VISIT RECORDING INTO A NOTE</p>
+          <h1>Create a medical scribe note</h1>
+          <p class="intro-copy">
+            Upload or record the physician audio, then provide the note template.
+            Review every generated note before clinical use.
+          </p>
+        </div>
+
+        <form id="scribe-form" class="scribe-form">
+          <div class="scribe-field">
+            <label for="audio-file">Recorded physician audio</label>
+            <input id="audio-file" name="audio" type="file" accept="audio/*,.m4a,.mp3,.mpeg,.mpga,.wav,.webm">
+            <div class="record-controls">
+              <button id="record-button" class="secondary-button" type="button">Start recording</button>
+              <span id="recording-status">No recording selected</span>
+            </div>
+          </div>
+
+          <div class="scribe-field">
+            <label for="template">Scribe template</label>
+            <textarea
+              id="template"
+              name="template"
+              rows="8"
+              maxlength="4000"
+              placeholder="Example: Subjective&#10;Chief complaint:&#10;History:&#10;&#10;Objective&#10;Vitals:&#10;Exam:&#10;&#10;Assessment:&#10;Plan:"
+              required
+            ></textarea>
+          </div>
+
+          <button id="scribe-button" class="scribe-button" type="submit">Generate scribe note</button>
+        </form>
+
+        <div id="scribe-result" class="scribe-result" hidden>
+          <div class="result-heading">
+            <h2>Scribe note</h2>
+            <button id="copy-note-button" class="secondary-button" type="button">Copy note</button>
+          </div>
+          <pre id="scribe-note"></pre>
+          <details>
+            <summary>View transcript</summary>
+            <p id="scribe-transcript"></p>
+          </details>
+        </div>
       </section>
 
       <footer class="disclaimer">

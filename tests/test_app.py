@@ -1,4 +1,8 @@
 import unittest
+import os
+from types import SimpleNamespace
+from io import BytesIO
+from unittest.mock import patch
 
 from app import create_app
 
@@ -13,8 +17,25 @@ class FakeRagChain:
         yield {"answer": "excess growth hormone."}
 
 
+class FakeScribeClient:
+    def __init__(self) -> None:
+        self.audio = SimpleNamespace(
+            transcriptions=SimpleNamespace(
+                create=lambda **kwargs: "Patient has a headache.",
+            ),
+        )
+        self.responses = SimpleNamespace(
+            create=lambda **kwargs: SimpleNamespace(
+                output_text="Chief complaint: Headache",
+            ),
+        )
+
+
 class FlaskAppTests(unittest.TestCase):
     def setUp(self) -> None:
+        api_key_patcher = patch.dict(os.environ, {"OPENAI_API_KEY": "test-key"}, clear=False)
+        api_key_patcher.start()
+        self.addCleanup(api_key_patcher.stop)
         self.rag_chain = FakeRagChain()
         self.app = create_app(self.rag_chain)
         self.app.config["TESTING"] = True
@@ -25,6 +46,10 @@ class FlaskAppTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"MedScriber", response.data)
+        self.assertIn(b'data-theme="dark"', response.data)
+        self.assertIn(b'id="theme-toggle"', response.data)
+        self.assertIn(b'data-tab="scribe" aria-selected="true"', response.data)
+        self.assertIn(b'id="scribe-panel" class="workspace tab-panel active"', response.data)
 
     def test_chat_streams_answer_chunks_from_rag_chain(self) -> None:
         response = self.client.post(
@@ -86,6 +111,31 @@ class FlaskAppTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("invalid entry", response.get_json()["error"])
+
+    def test_scribe_requires_template_and_audio(self) -> None:
+        app = create_app(scribe_client=FakeScribeClient())
+        app.config["TESTING"] = True
+        response = app.test_client().post("/api/scribe", data={})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("template", response.get_json()["error"].lower())
+
+    def test_scribe_transcribes_and_formats_audio(self) -> None:
+        client = FakeScribeClient()
+        app = create_app(scribe_client=client)
+        app.config["TESTING"] = True
+        response = app.test_client().post(
+            "/api/scribe",
+            data={
+                "template": "Subjective\nChief complaint:",
+                "audio": (BytesIO(b"fake audio"), "visit.wav"),
+            },
+            content_type="multipart/form-data",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["transcript"], "Patient has a headache.")
+        self.assertIn("Chief complaint", response.get_json()["note"])
 
 
 if __name__ == "__main__":

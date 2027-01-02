@@ -1,6 +1,7 @@
 import json
 import os
 from collections.abc import Iterator
+from io import BytesIO
 from typing import Any, Protocol
 
 from dotenv import load_dotenv
@@ -8,6 +9,7 @@ from flask import Flask, Response, jsonify, render_template, request, stream_wit
 from langchain_classic.chains import create_retrieval_chain
 from langchain_classic.chains.combine_documents import create_stuff_documents_chain
 from langchain_openai import ChatOpenAI
+from openai import OpenAI
 
 from src.prompt import build_prompt
 from src.store_index import PROJECT_ROOT, get_index_name, load_vector_store
@@ -16,10 +18,17 @@ from src.store_index import PROJECT_ROOT, get_index_name, load_vector_store
 MAX_QUESTION_LENGTH = 1000
 MAX_HISTORY_MESSAGES = 20
 MAX_HISTORY_MESSAGE_LENGTH = 4000
+MAX_AUDIO_SIZE = 25 * 1024 * 1024
+ALLOWED_AUDIO_EXTENSIONS = {"mp3", "mp4", "mpeg", "mpga", "m4a", "wav", "webm"}
 
 
 class QuestionAnswerChain(Protocol):
     def stream(self, input: dict[str, Any]) -> Iterator[dict[str, Any]]: ...
+
+
+class ScribeClient(Protocol):
+    audio: Any
+    responses: Any
 
 
 def parse_conversation_history(value: Any) -> tuple[list[tuple[str, str]] | None, str | None]:
@@ -64,9 +73,13 @@ def build_rag_chain() -> QuestionAnswerChain:
     return create_retrieval_chain(retriever, answer_chain)
 
 
-def create_app(rag_chain: QuestionAnswerChain | None = None) -> Flask:
+def create_app(
+    rag_chain: QuestionAnswerChain | None = None,
+    scribe_client: ScribeClient | None = None,
+) -> Flask:
     app = Flask(__name__)
     app.config["RAG_CHAIN"] = rag_chain
+    app.config["SCRIBE_CLIENT"] = scribe_client
 
     @app.get("/")
     def home():
@@ -117,6 +130,68 @@ def create_app(rag_chain: QuestionAnswerChain | None = None) -> Flask:
                 "X-Accel-Buffering": "no",
             },
         )
+
+    @app.post("/api/scribe")
+    def scribe():
+        load_dotenv(PROJECT_ROOT / ".env")
+        if not os.getenv("OPENAI_API_KEY", "").strip():
+            return jsonify(error="OPENAI_API_KEY is required for transcription."), 400
+
+        template = request.form.get("template", "").strip()
+        if not template:
+            return jsonify(error="Enter or paste the note template you want to use."), 400
+        if len(template) > MAX_HISTORY_MESSAGE_LENGTH:
+            return jsonify(error="The template is too long."), 400
+
+        audio = request.files.get("audio")
+        if audio is None or not audio.filename:
+            return jsonify(error="Upload or record an audio file."), 400
+
+        extension = audio.filename.rsplit(".", 1)[-1].lower() if "." in audio.filename else ""
+        if extension not in ALLOWED_AUDIO_EXTENSIONS:
+            return jsonify(
+                error="Unsupported audio format. Use MP3, MP4, M4A, WAV, MPEG, or WebM.",
+            ), 400
+
+        audio_bytes = audio.stream.read(MAX_AUDIO_SIZE + 1)
+        if len(audio_bytes) > MAX_AUDIO_SIZE:
+            return jsonify(error="The audio file must be 25 MB or smaller."), 413
+        if not audio_bytes:
+            return jsonify(error="The audio file is empty."), 400
+
+        client = app.config["SCRIBE_CLIENT"]
+        if client is None:
+            client = OpenAI()
+            app.config["SCRIBE_CLIENT"] = client
+
+        try:
+            transcription = client.audio.transcriptions.create(
+                model=os.getenv("OPENAI_TRANSCRIPTION_MODEL", "whisper-1"),
+                file=(audio.filename, BytesIO(audio_bytes), audio.mimetype),
+                response_format="text",
+            )
+            transcript = transcription.strip() if isinstance(transcription, str) else str(transcription).strip()
+            if not transcript:
+                return jsonify(error="No speech could be transcribed from the audio."), 422
+
+            completion = client.responses.create(
+                model=os.getenv("OPENAI_MODEL", "gpt-6-luna"),
+                instructions=(
+                    "You are a medical scribe assistant. Use only the supplied transcript "
+                    "and format it according to the physician's template. Do not invent "
+                    "patient facts or medical details. If information is absent, leave the "
+                    "corresponding section blank. Produce a complete clinical note."
+                ),
+                input=f"Template:\n{template}\n\nPhysician transcript:\n{transcript}",
+            )
+            note = completion.output_text
+            if not isinstance(note, str) or not note.strip():
+                return jsonify(error="The scribe model returned no note."), 502
+            return jsonify(transcript=transcript, note=note)
+        except Exception as error:
+            app.logger.exception("Scribing request failed")
+            message = getattr(error, "message", None) or str(error) or "Scribing failed."
+            return jsonify(error=message), 502
 
     return app
 

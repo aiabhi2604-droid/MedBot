@@ -1,3 +1,27 @@
+const themeToggle = document.querySelector("#theme-toggle");
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const savedTheme = window.localStorage.getItem("medscriber-theme");
+
+if (savedTheme === "light") {
+  document.documentElement.dataset.theme = "light";
+}
+
+function updateThemeControl() {
+  const isDark = document.documentElement.dataset.theme === "dark";
+  themeToggle.textContent = isDark ? "Light mode" : "Dark mode";
+  themeToggle.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} mode`);
+  themeToggle.setAttribute("aria-pressed", String(isDark));
+  themeColorMeta.content = isDark ? "#0c1220" : "#f5f8fc";
+}
+
+updateThemeControl();
+themeToggle.addEventListener("click", () => {
+  const nextTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = nextTheme;
+  window.localStorage.setItem("medscriber-theme", nextTheme);
+  updateThemeControl();
+});
+
 const form = document.querySelector("#chat-form");
 const questionInput = document.querySelector("#question");
 const sendButton = document.querySelector("#send-button");
@@ -131,5 +155,137 @@ questionInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
     form.requestSubmit();
+  }
+});
+
+const tabButtons = document.querySelectorAll(".tab-button");
+const tabPanels = document.querySelectorAll(".tab-panel");
+
+tabButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    tabButtons.forEach((item) => {
+      item.classList.toggle("active", item === button);
+      item.setAttribute("aria-selected", item === button ? "true" : "false");
+    });
+    tabPanels.forEach((panel) => {
+      const active = panel.id === `${button.dataset.tab}-panel`;
+      panel.classList.toggle("active", active);
+      panel.hidden = !active;
+    });
+  });
+});
+
+const scribeForm = document.querySelector("#scribe-form");
+const audioFileInput = document.querySelector("#audio-file");
+const templateInput = document.querySelector("#template");
+const recordButton = document.querySelector("#record-button");
+const recordingStatus = document.querySelector("#recording-status");
+const scribeButton = document.querySelector("#scribe-button");
+const scribeResult = document.querySelector("#scribe-result");
+const scribeNote = document.querySelector("#scribe-note");
+const scribeTranscript = document.querySelector("#scribe-transcript");
+const copyNoteButton = document.querySelector("#copy-note-button");
+let mediaRecorder = null;
+let recordedChunks = [];
+let recordedBlob = null;
+
+recordButton.addEventListener("click", async () => {
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    mediaRecorder.stop();
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const preferredType = ["audio/webm", "audio/mp4", "audio/mpeg"].find(
+      (type) => MediaRecorder.isTypeSupported(type),
+    );
+    mediaRecorder = preferredType
+      ? new MediaRecorder(stream, { mimeType: preferredType })
+      : new MediaRecorder(stream);
+    recordedChunks = [];
+    mediaRecorder.addEventListener("dataavailable", (event) => {
+      if (event.data.size > 0) recordedChunks.push(event.data);
+    });
+    mediaRecorder.addEventListener("stop", () => {
+      recordedBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType });
+      audioFileInput.value = "";
+      recordingStatus.textContent = "Recording ready";
+      recordButton.textContent = "Record again";
+      stream.getTracks().forEach((track) => track.stop());
+    });
+    mediaRecorder.start();
+    recordButton.textContent = "Stop recording";
+    recordingStatus.textContent = "Recording…";
+  } catch (error) {
+    recordingStatus.textContent = "Microphone access is unavailable.";
+  }
+});
+
+audioFileInput.addEventListener("change", () => {
+  recordedBlob = null;
+  recordingStatus.textContent = audioFileInput.files.length
+    ? audioFileInput.files[0].name
+    : "No recording selected";
+});
+
+scribeForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const template = templateInput.value.trim();
+  const uploadedFile = audioFileInput.files[0];
+
+  if (!uploadedFile && !recordedBlob) {
+    recordingStatus.textContent = "Upload or record audio before generating.";
+    return;
+  }
+  if (!template) {
+    templateInput.focus();
+    return;
+  }
+
+  scribeButton.disabled = true;
+  scribeButton.textContent = "Generating note…";
+  scribeResult.hidden = true;
+
+  const formData = new FormData();
+  formData.set("template", template);
+  if (uploadedFile) {
+    formData.set("audio", uploadedFile);
+  } else {
+    const extension = recordedBlob.type.includes("mp4") ? "m4a" : "webm";
+    formData.set("audio", recordedBlob, `physician-recording.${extension}`);
+  }
+
+  try {
+    const response = await fetch("/api/scribe", {
+      method: "POST",
+      body: formData,
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(result.error || "Scribing failed.");
+    }
+    scribeNote.textContent = result.note;
+    scribeTranscript.textContent = result.transcript;
+    scribeResult.hidden = false;
+  } catch (error) {
+    scribeTranscript.textContent = "";
+    scribeNote.textContent = error.message || "Scribing failed.";
+    scribeResult.hidden = false;
+  } finally {
+    scribeButton.disabled = false;
+    scribeButton.textContent = "Generate scribe note";
+  }
+});
+
+copyNoteButton.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(scribeNote.textContent);
+    copyNoteButton.textContent = "Copied";
+    window.setTimeout(() => {
+      copyNoteButton.textContent = "Copy note";
+    }, 1400);
+  } catch {
+    copyNoteButton.textContent = "Copy failed";
   }
 });
