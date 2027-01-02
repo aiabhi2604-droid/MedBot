@@ -128,6 +128,18 @@ you use the app; press `Ctrl+C` there to stop the server. The default port is
 PORT=5056 python app.py
 ```
 
+### Deploying on Render
+
+The repository pins Render to Python 3.12 in `.python-version`. Configure the
+Render web service with:
+
+- **Build command:** `pip install -r requirements.txt`
+- **Start command:** `gunicorn --bind 0.0.0.0:$PORT --timeout 180 app:app`
+
+Set `OPENAI_API_KEY` and any model settings in Render's environment settings.
+Add Pinecone credentials and index settings if you also want Reference chat.
+Do not commit `.env` or put API keys in the build or start command.
+
 ## Scribing tab
 
 The app also includes a **Scribing** tab. It accepts either:

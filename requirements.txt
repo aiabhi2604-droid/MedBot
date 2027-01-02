@@ -2,6 +2,7 @@ langchain-huggingface[full]
 langchain
 langchain-classic
 flask
+gunicorn
 pypdf
 python-dotenv
 pinecone[grpc]>=6,<9
