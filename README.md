@@ -1,6 +1,6 @@
-# MedBot
+# MedScriber
 
-MedBot is a Flask medical-reference question-answering app. It extracts text
+MedScriber is a Flask medical-reference question-answering app. It extracts text
 from PDFs in `Data/`, splits it into chunks, stores embeddings in a Pinecone
 vector index, and uses an OpenAI chat model to answer questions from retrieved
 passages. Answers are educational reference information, not medical advice.
@@ -17,16 +17,16 @@ passages. Answers are educational reference information, not medical advice.
 Run these commands from the repository root. The following uses Conda:
 
 ```bash
-conda create -n medbot python=3.12 -y
-conda activate medbot
+conda create -n medscriber python=3.12 -y
+conda activate medscriber
 python -m pip install -r requirements.txt
 ```
 
-If you already created the `medbot` environment, activate it and install or
+If you already created the `medscriber` environment, activate it and install or
 update the dependencies:
 
 ```bash
-conda activate medbot
+conda activate medscriber
 python -m pip install -r requirements.txt
 ```
 
@@ -69,7 +69,7 @@ commit API keys.
 
 ## 3. Add source PDFs
 
-Put the PDF files you want MedBot to search directly in the repository's
+Put the PDF files you want MedScriber to search directly in the repository's
 `Data/` directory:
 
 ```text
@@ -171,7 +171,7 @@ application and indexing code lives in `app.py` and `src/`.
   files directly inside it.
 - **Index does not exist**: Run `python -m src.store_index` before starting a
   chat, and confirm `PINECONE_INDEX_NAME` is identical for both commands.
-- **Index dimension mismatch**: MedBot requires a 384-dimensional index for
+- **Index dimension mismatch**: MedScriber requires a 384-dimensional index for
   its configured embedding model. Use a new index name or delete/recreate the
   incompatible index, then index the PDFs again.
 - **Port is already in use or the page will not open**: Check the port printed

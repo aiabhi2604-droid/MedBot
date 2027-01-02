@@ -24,7 +24,7 @@ class FlaskAppTests(unittest.TestCase):
         response = self.client.get("/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"MedBot", response.data)
+        self.assertIn(b"MedScriber", response.data)
 
     def test_chat_streams_answer_chunks_from_rag_chain(self) -> None:
         response = self.client.post(
